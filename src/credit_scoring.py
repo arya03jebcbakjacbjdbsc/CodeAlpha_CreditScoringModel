@@ -3,7 +3,6 @@ import joblib
 import matplotlib.pyplot as plt
 import seaborn as sns
 
-from sklearn.preprocessing import LabelEncoder
 from sklearn.model_selection import train_test_split
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import (
@@ -19,26 +18,35 @@ from sklearn.metrics import (
 # ==========================
 df = pd.read_csv("../data/german_credit_data.csv")
 
-# Remove unnecessary column
-df.drop("Unnamed: 0", axis=1, inplace=True)
+# Remove index column if present
+if "Unnamed: 0" in df.columns:
+    df.drop("Unnamed: 0", axis=1, inplace=True)
 
 # Fill missing values
 df.fillna("Unknown", inplace=True)
 
 # ==========================
-# Encode Categorical Columns
+# Convert ALL text columns
 # ==========================
-encoder = LabelEncoder()
+df = pd.get_dummies(df, drop_first=True)
 
-for col in df.columns:
-    if df[col].dtype == "object":
-        df[col] = encoder.fit_transform(df[col])
+print("\nDataset Shape After Encoding:")
+print(df.shape)
 
 # ==========================
-# Features and Target
+# Target Column
 # ==========================
-X = df.drop("Risk", axis=1)
-y = df["Risk"]
+risk_columns = [col for col in df.columns if col.startswith("Risk_")]
+
+if len(risk_columns) == 0:
+    raise Exception(
+        "Risk column not found. Please send a screenshot of your CSV file."
+    )
+
+target_col = risk_columns[0]
+
+X = df.drop(target_col, axis=1)
+y = df[target_col]
 
 # ==========================
 # Train-Test Split
@@ -61,15 +69,14 @@ model = RandomForestClassifier(
 model.fit(X_train, y_train)
 
 # ==========================
-# Predictions
+# Prediction
 # ==========================
 y_pred = model.predict(X_test)
 
 # ==========================
-# Evaluation Metrics
+# Evaluation
 # ==========================
-print("\nModel Performance")
-print("-" * 30)
+print("\n===== MODEL PERFORMANCE =====\n")
 
 print(f"Accuracy  : {accuracy_score(y_test, y_pred):.4f}")
 print(f"Precision : {precision_score(y_test, y_pred):.4f}")
@@ -81,11 +88,11 @@ print(f"F1 Score  : {f1_score(y_test, y_pred):.4f}")
 # ==========================
 cm = confusion_matrix(y_test, y_pred)
 
-print("\nConfusion Matrix")
+print("\nConfusion Matrix:")
 print(cm)
 
 # ==========================
-# Save Confusion Matrix Image
+# Save Confusion Matrix
 # ==========================
 plt.figure(figsize=(6, 4))
 
@@ -96,22 +103,24 @@ sns.heatmap(
     cmap="Blues"
 )
 
-plt.title("Credit Scoring Model - Confusion Matrix")
+plt.title("Credit Scoring Model")
 plt.xlabel("Predicted")
 plt.ylabel("Actual")
 
+plt.tight_layout()
+
 plt.savefig("../screenshots/confusion_matrix.png")
 
-print("\nConfusion Matrix saved to screenshots/confusion_matrix.png")
-
-plt.show()
+print("\nConfusion Matrix saved successfully!")
 
 # ==========================
-# Save Trained Model
+# Save Model
 # ==========================
 joblib.dump(
     model,
     "../models/credit_model.pkl"
 )
 
-print("Model saved to models/credit_model.pkl")
+print("Model saved successfully!")
+
+plt.show()
