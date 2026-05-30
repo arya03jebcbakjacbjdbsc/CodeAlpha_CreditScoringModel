@@ -51,6 +51,6 @@ F1 Score: 82.94%
 
 ## Author
 
-Siddharthak Shukla
+Arya Pradhan
 
 CodeAlpha Machine Learning Internship
